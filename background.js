@@ -59,24 +59,41 @@ async function getUiState() {
   return (await browser.storage.session.get(UI_KEY))[UI_KEY] || {};
 }
 
+// Last result per window, shown in the panel so problems are visible.
+const STATUS_KEY = 'browserUiStatus'; // { [windowId]: { at, text, error } }
+async function noteStatus(windowId, text, error = false) {
+  const all = (await browser.storage.session.get(STATUS_KEY))[STATUS_KEY] || {};
+  all[String(windowId)] = { at: Date.now(), text, error };
+  await browser.storage.session.set({ [STATUS_KEY]: all });
+  if (error) console.warn('VidRez:', text);
+}
+
+// Always (re)applies, so leftover state from an earlier video, a manual F11
+// or a reloaded add-on can never block it.
 async function applyBrowserUi(tab, how) {
   if (!tab || tab.windowId == null) return;
   const all = await getUiState();
   const key = String(tab.windowId);
   const rec = all[key];
-  if (rec && rec.tabId !== tab.id) return; // another tab owns this window's state
-  if (rec && rec.how === how) return;
-  if (rec) await restoreWindow(tab.windowId, all);
+  if (rec && (rec.tabId !== tab.id || rec.how !== how)) await restoreWindow(tab.windowId, all);
   if (how === 'hide') {
     all[key] = { tabId: tab.id, how };
     await browser.storage.session.set({ [UI_KEY]: all });
     await browser.windows.update(tab.windowId, { titlePreface: MARK });
+    await noteStatus(tab.windowId, 'Tabs and toolbars hidden');
   } else if (how === 'fullscreen') {
     const win = await browser.windows.get(tab.windowId);
-    if (win.state === 'fullscreen') return; // the user's own F11: leave it alone
-    all[key] = { tabId: tab.id, how, prevState: win.state };
-    await browser.storage.session.set({ [UI_KEY]: all });
-    await browser.windows.update(tab.windowId, { state: 'fullscreen' });
+    const mine = all[key] && all[key].how === 'fullscreen';
+    if (win.state === 'fullscreen' && !mine) {
+      await noteStatus(tab.windowId, 'Firefox was already fullscreen');
+      return; // the user's own F11: leave it alone
+    }
+    if (!mine) {
+      all[key] = { tabId: tab.id, how, prevState: win.state };
+      await browser.storage.session.set({ [UI_KEY]: all });
+    }
+    if (win.state !== 'fullscreen') await browser.windows.update(tab.windowId, { state: 'fullscreen' });
+    await noteStatus(tab.windowId, 'Firefox made fullscreen');
   }
 }
 
@@ -86,11 +103,16 @@ async function restoreWindow(windowId, all) {
   if (!rec) return;
   delete all[key];
   await browser.storage.session.set({ [UI_KEY]: all });
-  if (rec.how === 'hide') {
-    await browser.windows.update(windowId, { titlePreface: '' }).catch(() => {});
-  } else {
-    const state = ['maximized', 'normal', 'minimized'].includes(rec.prevState) ? rec.prevState : 'normal';
-    await browser.windows.update(windowId, { state }).catch(() => {});
+  try {
+    if (rec.how === 'hide') {
+      await browser.windows.update(windowId, { titlePreface: '' });
+    } else {
+      const state = ['maximized', 'normal', 'minimized'].includes(rec.prevState) ? rec.prevState : 'normal';
+      await browser.windows.update(windowId, { state });
+    }
+    await noteStatus(windowId, 'Tabs and toolbars shown again');
+  } catch (e) {
+    await noteStatus(windowId, `Could not restore the window: ${e.message || e}`, true).catch(() => {});
   }
 }
 
@@ -119,7 +141,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     const work = msg.how === 'show'
       ? restoreFor((w, rec) => w === tab.windowId && rec.tabId === tab.id)
       : applyBrowserUi(tab, msg.how);
-    return work.catch(() => {});
+    return work.catch((e) => noteStatus(tab.windowId, `Could not change the toolbars: ${e.message || e}`, true));
   }
   return undefined;
 });

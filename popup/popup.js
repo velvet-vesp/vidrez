@@ -123,6 +123,19 @@ async function init() {
 
   render();
   bind();
+  showUiStatus();
+}
+
+// Last thing VidRez did with Firefox's toolbars in this window.
+async function showUiStatus() {
+  if (!tab || !browser.storage.session) return;
+  const all = (await browser.storage.session.get('browserUiStatus')).browserUiStatus || {};
+  const st = all[String(tab.windowId)];
+  if (!st) return;
+  const time = new Date(st.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const el = $('browserUiStatus');
+  el.textContent = `Last: ${st.text} (${time})`;
+  el.classList.toggle('error', !!st.error);
 }
 
 init();

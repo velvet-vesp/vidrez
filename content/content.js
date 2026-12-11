@@ -192,7 +192,11 @@
     for (let el = parentOf(v); el && el !== document.body && el !== document.documentElement; el = parentOf(el)) {
       const r = el.getBoundingClientRect();
       if (fitsWindow) {
-        if (r.width > vp.width + 2 || r.height > vp.height + 2) break;
+        // Accept wrappers about the size of the video, or exactly the size of
+        // the window (the site's own fullscreen layout); stop at anything
+        // else, such as a page column that also holds other content.
+        const windowSized = Math.abs(r.width - vp.width) <= 2 && Math.abs(r.height - vp.height) <= 2;
+        if (!windowSized && r.width * r.height > va * 1.25) break;
         if (r.width >= vr.width - 2 && r.height >= vr.height - 2) best = el;
         continue;
       }
@@ -470,6 +474,7 @@
       pin(target);
     }
     if (!isTop) window.parent.postMessage('vidrez:child-enter', '*');
+    browserUiApplied = 'show'; // always (re)send when a fill starts
     setBrowserUi(true);
     schedule();
   };
