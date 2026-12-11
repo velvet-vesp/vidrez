@@ -444,8 +444,19 @@
     window.dispatchEvent(new Event('resize'));
   };
 
+  // Top frame only: ask the background script to hide Firefox's tabs and
+  // toolbars (or make the whole window fullscreen) while the video fills it.
+  let browserUiApplied = 'show';
+  const setBrowserUi = (on) => {
+    if (!isTop) return;
+    const want = on && active() ? S.browserUi : 'show';
+    if (want === browserUiApplied) return;
+    browserUiApplied = want;
+    browser.runtime.sendMessage({ cmd: 'browser-ui', how: want }).catch(() => {});
+  };
+
   const enterFill = (target, childWin = null) => {
-    if (fill) leaveFill(false);
+    if (fill) leaveFill(false, true);
     const pageLevel = !childWin && isPage(target);
     fill = { el: null, childWin, rect: areaRect(), ancestors: [], pageLevel, mainVideo: null };
     hidePageScroll(true);
@@ -459,15 +470,17 @@
       pin(target);
     }
     if (!isTop) window.parent.postMessage('vidrez:child-enter', '*');
+    setBrowserUi(true);
     schedule();
   };
 
-  const leaveFill = (notifyParent = true) => {
+  const leaveFill = (notifyParent = true, switching = false) => {
     if (!fill) return;
     unpin();
     hidePageScroll(false);
     fill = null;
     if (notifyParent && !isTop) window.parent.postMessage('vidrez:child-exit', '*');
+    if (!switching) setBrowserUi(false);
     schedule();
   };
 
@@ -549,6 +562,14 @@
     schedule();
   }, true);
 
+  // Coming back to this tab: hide the toolbars again if the video still fills it.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && fill && isTop) {
+      browserUiApplied = 'show';
+      setBrowserUi(true);
+    }
+  });
+
   window.addEventListener('resize', () => {
     if (fill) {
       layoutFill();
@@ -605,6 +626,7 @@
     }
     pushConfig();
     if (fill && !active()) requestExit();
+    if (fill) setBrowserUi(true);
     if (fill) {
       layoutFill();
       repin();

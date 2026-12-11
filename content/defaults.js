@@ -12,6 +12,10 @@ const WF_DEFAULTS = Object.freeze({
   panY: 0,
   // When a site asks for fullscreen, fill the browser window instead.
   intercept: true,
+  // Firefox's tabs and toolbars while a video fills the window:
+  // 'show' | 'hide' (window keeps its size; needs the userChrome.css setup)
+  // | 'fullscreen' (the whole Firefox window goes fullscreen, like F11)
+  browserUi: 'hide',
   // Size of the fill area: 'full' | '16:9' | '21:9' | '32:9' | 'custom'
   area: 'full',
   areaW: 50, // % of the window (custom area)

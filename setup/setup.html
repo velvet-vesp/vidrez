@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>VidRez: hide tabs and toolbars</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <main>
+    <h1>Hide Firefox's tabs and toolbars</h1>
+    <p class="lead">
+      With this one-time setup, the tabs, address bar and toolbars disappear while a video fills the
+      window, and the window keeps its size and position. When the video stops filling the window,
+      everything comes back. The rest of the time Firefox looks exactly as before.
+    </p>
+
+    <ol>
+      <li>
+        <h2>Allow your own Firefox styles</h2>
+        <p>Type this in the address bar and press Enter. If Firefox shows a warning, click <b>Accept the Risk and Continue</b>.</p>
+        <div class="copy"><code>about:config</code><button data-copy="about:config">Copy</button></div>
+        <p>Search for this setting and double-click it so it says <b>true</b>:</p>
+        <div class="copy"><code>toolkit.legacyUserProfileCustomizations.stylesheets</code><button data-copy="toolkit.legacyUserProfileCustomizations.stylesheets">Copy</button></div>
+      </li>
+      <li>
+        <h2>Open your profile folder</h2>
+        <p>Type this in the address bar, press Enter, then next to <b>Profile Folder</b> click <b>Open Folder</b>.</p>
+        <div class="copy"><code>about:support</code><button data-copy="about:support">Copy</button></div>
+      </li>
+      <li>
+        <h2>Add the style file</h2>
+        <p>In that folder, open the folder called <code>chrome</code>, or create it if it isn't there.
+          Inside it, open <code>userChrome.css</code>, or create it as a plain text file with exactly that name.
+          Then paste this text into it and save. If the file already has text in it, paste this at the end.</p>
+        <p class="note">On Windows, make sure the file is not saved as <code>userChrome.css.txt</code>:
+          turn on <b>View → File name extensions</b> in File Explorer to check.</p>
+        <pre id="css"></pre>
+        <button class="primary" id="copyCss">Copy the text</button>
+        <button class="secondary" id="downloadCss">Download userChrome.css</button>
+      </li>
+      <li>
+        <h2>Restart Firefox</h2>
+        <p>Close every Firefox window and open Firefox again. Firefox only reads this file at startup.</p>
+      </li>
+    </ol>
+
+    <section class="check">
+      <h2>Check that it works</h2>
+      <p>Click the button below. If the tabs and toolbars disappear for three seconds, the setup worked.</p>
+      <button class="primary" id="test">Test now</button>
+      <p class="status" id="status" aria-live="polite"></p>
+    </section>
+
+    <p class="note">If your Firefox is managed by an organisation, it may block the setting in step 1.
+      In that case, choose <b>Fullscreen</b> under <i>Tabs and toolbars</i> in the VidRez panel instead.</p>
+  </main>
+  <script src="setup.js"></script>
+</body>
+</html>

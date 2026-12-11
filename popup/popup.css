@@ -124,6 +124,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 
 .toggle-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; cursor: pointer; }
 .toggle-row strong { display: block; font-weight: 600; }
+.field-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+.field-hint a { color: var(--accent); }
 .toggle-row small { color: var(--muted); }
 kbd { font: 11px ui-monospace, monospace; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); }
 

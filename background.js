@@ -46,7 +46,80 @@ browser.commands.onCommand.addListener(async (command, tab) => {
   else if (command === 'cycle-mode') cycleMode(tabId);
 });
 
-browser.runtime.onMessage.addListener((msg) => {
+// ---- Hiding Firefox's tabs and toolbars while a video fills the window.
+// 'hide': an invisible marker is put in front of the window title; the
+//         user's userChrome.css hides the toolbars while it is there, and the
+//         window keeps its size and position.
+// 'fullscreen': the whole Firefox window goes fullscreen (like F11).
+// Records live in storage.session because this background page can unload.
+const UI_KEY = 'browserUi'; // { [windowId]: { tabId, how, prevState } }
+const MARK = '⁣'; // INVISIBLE SEPARATOR, matched by userChrome.css
+
+async function getUiState() {
+  return (await browser.storage.session.get(UI_KEY))[UI_KEY] || {};
+}
+
+async function applyBrowserUi(tab, how) {
+  if (!tab || tab.windowId == null) return;
+  const all = await getUiState();
+  const key = String(tab.windowId);
+  const rec = all[key];
+  if (rec && rec.tabId !== tab.id) return; // another tab owns this window's state
+  if (rec && rec.how === how) return;
+  if (rec) await restoreWindow(tab.windowId, all);
+  if (how === 'hide') {
+    all[key] = { tabId: tab.id, how };
+    await browser.storage.session.set({ [UI_KEY]: all });
+    await browser.windows.update(tab.windowId, { titlePreface: MARK });
+  } else if (how === 'fullscreen') {
+    const win = await browser.windows.get(tab.windowId);
+    if (win.state === 'fullscreen') return; // the user's own F11: leave it alone
+    all[key] = { tabId: tab.id, how, prevState: win.state };
+    await browser.storage.session.set({ [UI_KEY]: all });
+    await browser.windows.update(tab.windowId, { state: 'fullscreen' });
+  }
+}
+
+async function restoreWindow(windowId, all) {
+  const key = String(windowId);
+  const rec = all[key];
+  if (!rec) return;
+  delete all[key];
+  await browser.storage.session.set({ [UI_KEY]: all });
+  if (rec.how === 'hide') {
+    await browser.windows.update(windowId, { titlePreface: '' }).catch(() => {});
+  } else {
+    const state = ['maximized', 'normal', 'minimized'].includes(rec.prevState) ? rec.prevState : 'normal';
+    await browser.windows.update(windowId, { state }).catch(() => {});
+  }
+}
+
+// Reloading or leaving the page, switching tabs or closing the tab ends it too.
+async function restoreFor(match) {
+  const all = await getUiState();
+  for (const [key, rec] of Object.entries(all)) {
+    if (match(Number(key), rec)) await restoreWindow(Number(key), all);
+  }
+}
+browser.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status === 'loading') restoreFor((w, rec) => rec.tabId === tabId).catch(() => {});
+}, { properties: ['status'] });
+browser.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  restoreFor((w, rec) => w === windowId && rec.tabId !== tabId).catch(() => {});
+});
+browser.tabs.onRemoved.addListener((tabId) => {
+  restoreFor((w, rec) => rec.tabId === tabId).catch(() => {});
+});
+
+browser.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.cmd === 'popup-toggle-fill') return toggleFill(msg.tabId);
+  if (msg && msg.cmd === 'browser-ui') {
+    const tab = sender.tab;
+    if (!tab) return undefined;
+    const work = msg.how === 'show'
+      ? restoreFor((w, rec) => w === tab.windowId && rec.tabId === tab.id)
+      : applyBrowserUi(tab, msg.how);
+    return work.catch(() => {});
+  }
   return undefined;
 });

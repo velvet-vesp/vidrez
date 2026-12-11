@@ -1,0 +1,21 @@
+:root { --bg: #0d0f12; --panel: #15181d; --line: #262b33; --text: #e8ebef; --muted: #8b939e; --accent: #34d399; --accent-ink: #052e1f; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(80% 40% at 20% 0%, rgba(52, 211, 153, 0.10), transparent 60%), var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+h1 { margin: 0 0 8px; font-size: 28px; }
+h2 { margin: 0 0 6px; font-size: 17px; }
+.lead { color: var(--muted); margin: 0 0 28px; }
+ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+li { counter-increment: step; position: relative; padding: 18px 20px 18px 64px; margin-bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; display: grid; place-items: center; }
+p { margin: 6px 0; }
+code { font: 13px ui-monospace, "Cascadia Mono", Consolas, monospace; background: #0b0d10; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.copy { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.copy code { flex: 1; padding: 6px 10px; }
+pre { margin: 10px 0; padding: 12px; background: #0b0d10; border: 1px solid var(--line); border-radius: 8px; font: 12.5px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 6px 12px; cursor: pointer; border: 1px solid var(--line); background: #1b1f25; color: var(--text); }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.note { color: var(--muted); font-size: 13px; }
+.check { margin-top: 24px; padding: 18px 20px; border: 1px solid var(--accent); border-radius: 12px; }
+.status { min-height: 1.4em; color: var(--accent); }

@@ -24,6 +24,14 @@ To use real fullscreen, hold **Shift** while clicking the fullscreen button, or 
 
 On sites without a fullscreen button, use **Fill window with this video** in the panel, or the keyboard shortcut.
 
+**Tabs and toolbars** (in the panel) controls Firefox's own tabs, address bar and toolbars while a video fills the window:
+
+- **Show**: leave them as they are.
+- **Hide** (default): hide them while the window keeps its size and position, which suits a split-screen ultrawide. This needs a one-time setup: click *one-time setup* in the panel, or see `setup/userChrome.css`. VidRez adds an invisible marker to the window title while the video fills the window, and that file tells Firefox to hide the toolbars while the marker is there.
+- **Fullscreen**: put the whole Firefox window in fullscreen, like F11. No setup needed, but Firefox then covers the whole monitor.
+
+In all three cases everything returns to normal when the video stops filling the window.
+
 ## Shortcuts
 
 | Shortcut | Action |
@@ -63,3 +71,4 @@ Requires Firefox 140 or later.
 - `content/content.js`: fit-mode maths, window-fill styling, iframe hand-off
 - `background.js`: keyboard shortcuts; finds which frame holds the main video
 - `popup/`: the settings panel
+- `setup/`: the one-time setup page and `userChrome.css` for hiding Firefox's toolbars

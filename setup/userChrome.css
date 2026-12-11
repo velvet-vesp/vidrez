@@ -1,0 +1,9 @@
+/* VidRez: hide Firefox's tabs, toolbars and sidebar while a video fills the
+   window. VidRez puts an invisible marker (U+2063) in front of the window
+   title only while that happens; at all other times Firefox looks normal. */
+#main-window[titlepreface*="\2063"] #navigator-toolbox,
+#main-window[titlepreface*="\2063"] #sidebar-main,
+#main-window[titlepreface*="\2063"] #sidebar-box,
+#main-window[titlepreface*="\2063"] #sidebar-splitter {
+  visibility: collapse !important;
+}

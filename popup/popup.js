@@ -41,6 +41,23 @@ function render() {
   }
 
   $('intercept').checked = S.intercept;
+  document.querySelectorAll('#browserUi button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.browserUi)));
+  const hint = $('browserUiHint');
+  hint.textContent = '';
+  if (S.browserUi === 'hide') {
+    hint.append('The window keeps its size. Needs a ');
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = 'one-time setup';
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      browser.tabs.create({ url: browser.runtime.getURL('setup/setup.html') });
+      window.close();
+    });
+    hint.append(a, '.');
+  } else if (S.browserUi === 'fullscreen') {
+    hint.textContent = 'Firefox fills the whole monitor, like F11.';
+  }
   document.querySelectorAll('#area button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.area)));
   document.querySelectorAll('#align button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.align)));
   $('areaPanel').classList.toggle('show', S.area === 'custom');
@@ -56,6 +73,7 @@ function render() {
 function bind() {
   $('enabled').addEventListener('change', (e) => save({ enabled: e.target.checked }));
   $('intercept').addEventListener('change', (e) => save({ intercept: e.target.checked }));
+  document.querySelectorAll('#browserUi button').forEach((b) => b.addEventListener('click', () => save({ browserUi: b.dataset.v })));
 
   document.querySelectorAll('.mode').forEach((b) => b.addEventListener('click', () => save({ mode: b.dataset.mode })));
 
