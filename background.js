@@ -135,6 +135,12 @@ browser.tabs.onRemoved.addListener((tabId) => {
 
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (msg && msg.cmd === 'popup-toggle-fill') return toggleFill(msg.tabId);
+  if (msg && msg.cmd === 'browser-ui-check' && sender.tab) {
+    return msg.ok
+      ? noteStatus(sender.tab.windowId, 'Tabs and toolbars hidden')
+      : noteStatus(sender.tab.windowId,
+        "Firefox didn't hide its toolbars: userChrome.css isn't active. See the one-time setup.", true);
+  }
   if (msg && msg.cmd === 'browser-ui') {
     const tab = sender.tab;
     if (!tab) return undefined;

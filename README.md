@@ -28,6 +28,7 @@ On sites without a fullscreen button, use **Fill window with this video** in the
 
 - **Show**: leave them as they are.
 - **Hide** (default): hide them while the window keeps its size and position, which suits a split-screen ultrawide. This needs a one-time setup: click *one-time setup* in the panel, or see `setup/userChrome.css`. VidRez adds an invisible marker to the window title while the video fills the window, and that file tells Firefox to hide the toolbars while the marker is there.
+  VidRez checks that the page actually got taller. If Firefox isn't loading `userChrome.css`, the panel's status line says so, and *Test now* on the setup page tells you whether it works, with a list of things to check if it doesn't.
 - **Fullscreen**: put the whole Firefox window in fullscreen, like F11. No setup needed, but Firefox then covers the whole monitor.
 
 In all three cases everything returns to normal when the video stops filling the window.

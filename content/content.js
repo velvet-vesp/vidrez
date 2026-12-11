@@ -451,12 +451,23 @@
   // Top frame only: ask the background script to hide Firefox's tabs and
   // toolbars (or make the whole window fullscreen) while the video fills it.
   let browserUiApplied = 'show';
+  let uiCheckTimer = 0;
   const setBrowserUi = (on) => {
     if (!isTop) return;
     const want = on && active() ? S.browserUi : 'show';
     if (want === browserUiApplied) return;
     browserUiApplied = want;
+    const before = window.innerHeight;
     browser.runtime.sendMessage({ cmd: 'browser-ui', how: want }).catch(() => {});
+    // When Firefox really hides its toolbars, this page gets taller.
+    clearTimeout(uiCheckTimer);
+    if (want === 'hide') {
+      uiCheckTimer = setTimeout(() => {
+        if (browserUiApplied !== 'hide' || !fill || document.hidden) return;
+        const ok = window.innerHeight > before + 10;
+        browser.runtime.sendMessage({ cmd: 'browser-ui-check', ok }).catch(() => {});
+      }, 1500);
+    }
   };
 
   const enterFill = (target, childWin = null) => {

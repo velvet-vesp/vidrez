@@ -46,13 +46,27 @@
 
     <section class="check">
       <h2>Check that it works</h2>
-      <p>Click the button below. If the tabs and toolbars disappear for three seconds, the setup worked.</p>
+      <p>Click the button below. VidRez hides the tabs and toolbars for three seconds and checks whether Firefox applied it.</p>
       <button class="primary" id="test">Test now</button>
       <p class="status" id="status" aria-live="polite"></p>
     </section>
 
-    <p class="note">If your Firefox is managed by an organisation, it may block the setting in step 1.
-      In that case, choose <b>Fullscreen</b> under <i>Tabs and toolbars</i> in the VidRez panel instead.</p>
+    <section class="trouble">
+      <h2>If the test fails</h2>
+      <ul>
+        <li>In <code>about:config</code>, <code>toolkit.legacyUserProfileCustomizations.stylesheets</code> must show <b>true</b>.
+          If you set Firefox policies, check <code>about:policies</code> that nothing sets it to false.</li>
+        <li>The <code>chrome</code> folder must be directly inside the folder that <b>Open Folder</b> shows
+          (the same folder that contains <code>prefs.js</code>), not inside another folder.</li>
+        <li>The file must be named exactly <code>userChrome.css</code>, with a capital C and not ending in <code>.txt</code>.
+          With several Firefox profiles, it must be in the profile you are using now; <b>Open Folder</b> shows that one.</li>
+        <li>Firefox must be fully restarted: close every window, wait a few seconds, then open it again.</li>
+        <li>To see whether Firefox reads the file at all, add this line to it and restart. If the address bar gets a
+          red outline, the file is read: <code>#urlbar { outline: 3px solid red !important; }</code></li>
+      </ul>
+      <p class="note">If you can't get it to work, choose <b>Fullscreen</b> under <i>Tabs and toolbars</i> in the VidRez
+        panel instead. That needs no setup, but Firefox then covers the whole monitor.</p>
+    </section>
   </main>
   <script src="setup.js"></script>
 </body>

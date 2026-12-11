@@ -21,12 +21,23 @@ fetch(browser.runtime.getURL('setup/userChrome.css')).then((r) => r.text()).then
   });
 });
 
+// When Firefox hides its toolbars, this page gets taller: measure that.
 $('test').addEventListener('click', async () => {
   const tab = await browser.tabs.getCurrent();
-  $('status').textContent = 'Toolbars should be hidden now…';
-  await browser.windows.update(tab.windowId, { titlePreface: '⁣' });
-  setTimeout(async () => {
-    await browser.windows.update(tab.windowId, { titlePreface: '' });
-    $('status').textContent = 'Did they disappear? If not, check the steps and restart Firefox.';
-  }, 3000);
+  const status = $('status');
+  status.className = 'status';
+  status.textContent = 'Testing…';
+  const before = window.innerHeight;
+  await browser.windows.update(tab.windowId, { titlePreface: '\u2063' });
+  await new Promise((r) => setTimeout(r, 1500));
+  const grew = window.innerHeight - before;
+  await new Promise((r) => setTimeout(r, 1500));
+  await browser.windows.update(tab.windowId, { titlePreface: '' });
+  if (grew > 10) {
+    status.textContent = `It works: Firefox hid its toolbars (the page got ${grew} px taller).`;
+  } else {
+    status.className = 'status bad';
+    status.textContent = 'Firefox did not hide its toolbars, so it is not loading userChrome.css yet. ' +
+      'See "If the test fails" below.';
+  }
 });
