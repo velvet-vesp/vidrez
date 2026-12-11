@@ -1,0 +1,87 @@
+{
+  "manifest_version": 3,
+  "name": "VidRez",
+  "version": "1.0.0",
+  "description": "Make any browser video fit your screen: upscale, stretch or custom-scale it, and turn fullscreen into a browser-window (or custom-size) fill. Built for ultrawide monitors.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "vidrez@local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "content/defaults.js",
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "VidRez",
+    "default_popup": "popup/popup.html",
+    "default_icon": "icons/icon.svg"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+W"
+      },
+      "description": "Open the VidRez panel"
+    },
+    "toggle-fill": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill the browser window with the current video (toggle)"
+    },
+    "cycle-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "Cycle fit mode (Normal \u2192 Upscale \u2192 Stretch \u2192 Custom)"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/main-world.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/defaults.js",
+        "content/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
