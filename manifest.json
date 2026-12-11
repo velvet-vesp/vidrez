@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VidRez",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Make any browser video fit your screen: upscale, stretch or custom-scale it, and turn fullscreen into a browser-window (or custom-size) fill. Built for ultrawide monitors.",
   "browser_specific_settings": {
     "gecko": {
