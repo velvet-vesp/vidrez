@@ -44,7 +44,7 @@
   // Several features may style the same element; each one is an "owner".
   // Later owners in ORDER win. Styles are inline + !important and re-applied
   // if the site rewrites the style attribute; originals are restored on removal.
-  const ORDER = ['anc', 'unclip', 'fill', 'fit'];
+  const ORDER = ['page', 'anc', 'unclip', 'fill', 'fit'];
   const owners = new Map(); // el -> Map(owner -> props)
   const applied = new Map(); // el -> Map(prop -> {want, norm, prevValue, prevPriority})
 
@@ -149,17 +149,18 @@
   };
 
   const visibleArea = (v) => {
-    const r = v.getBoundingClientRect();
+    const r = layoutRect(v);
     const w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
     const h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
     return w > 0 && h > 0 ? w * h : 0;
   };
   // The video the user most likely means: big, visible, playing.
-  const bestVideo = () => {
+  const bestVideo = (within = null) => {
     let best = null;
     let bestScore = 0;
     for (const v of videos) {
       if (!v.isConnected || v.offsetWidth < 120 || v.offsetHeight < 68) continue;
+      if (within && !composedContains(within, v)) continue;
       const score = visibleArea(v) * (v.paused ? 1 : 2) * (v.readyState > 0 ? 1 : 0.5);
       if (score > bestScore) { best = v; bestScore = score; }
     }
@@ -168,12 +169,33 @@
 
   // Outermost wrapper that is (almost) the same size as the video: usually
   // the player, including its controls and subtitles.
-  const playerContainerFor = (v) => {
-    const vr = v.getBoundingClientRect();
+  // In a site's own fullscreen layout (fitsWindow), the player is usually
+  // larger than the video, so take the outermost wrapper that still fits in
+  // the window instead.
+  // The video's box as laid out by the page, ignoring VidRez's own scaling.
+  const layoutRect = (v) => {
+    const r = v.getBoundingClientRect();
+    const st = fitState.get(v);
+    if (!st) return r;
+    const w = v.offsetWidth;
+    const h = v.offsetHeight;
+    const cx = r.left + r.width / 2 - st.tx;
+    const cy = r.top + r.height / 2 - st.ty;
+    return { left: cx - w / 2, top: cy - h / 2, width: w, height: h, right: cx + w / 2, bottom: cy + h / 2 };
+  };
+
+  const playerContainerFor = (v, fitsWindow = false) => {
+    const vr = layoutRect(v);
     const va = Math.max(1, vr.width * vr.height);
+    const vp = viewportRect();
     let best = v;
     for (let el = parentOf(v); el && el !== document.body && el !== document.documentElement; el = parentOf(el)) {
       const r = el.getBoundingClientRect();
+      if (fitsWindow) {
+        if (r.width > vp.width + 2 || r.height > vp.height + 2) break;
+        if (r.width >= vr.width - 2 && r.height >= vr.height - 2) best = el;
+        continue;
+      }
       if (r.width * r.height > va * 1.25) break;
       if (r.width >= vr.width * 0.9 && r.height >= vr.height * 0.9) best = el;
     }
@@ -182,11 +204,20 @@
 
   // ------------------------------------------------------------------ fit modes
   // The area the picture should be fitted to, or null for "its own box".
+  const isPage = (el) => el === document.documentElement || el === document.body;
   const frameFor = (v) => {
     if (fill && fill.el && composedContains(fill.el, v)) {
       return { rect: fill.rect, container: fill.el === v ? null : fill.el };
     }
+    // Whole page "fullscreen" and the site lays out its player itself.
+    if (fill && fill.pageLevel && !fill.el && v === fill.mainVideo) {
+      return { rect: viewportRect(), container: null };
+    }
     const fs = document.fullscreenElement;
+    if (fs && isPage(fs)) {
+      const best = bestVideo();
+      return best && best.video === v ? { rect: viewportRect(), container: null } : null;
+    }
     if (fs && composedContains(fs, v)) {
       return fs === v
         ? { rect: viewportRect(), container: null }
@@ -292,6 +323,7 @@
 
   const update = () => {
     scheduled = false;
+    if (fill) repin();
     const unclip = new Set();
     for (const v of [...videos]) {
       if (!v.isConnected) {
@@ -309,7 +341,10 @@
   };
 
   // ------------------------------------------------------------------ window fill
-  let fill = null; // { el, rect, childWin, ancestors }
+  // el: the element pinned to the window (null while the site lays out the
+  // page itself); mainVideo: the video being shown; pageLevel: the site made
+  // the whole page "fullscreen" (or moved its player out of the element).
+  let fill = null; // { el, rect, childWin, ancestors, pageLevel, mainVideo }
 
   // Only the top frame uses the custom area; inner frames fill their own window.
   const areaRect = () => {
@@ -343,9 +378,10 @@
   };
 
   const layoutFill = () => {
-    if (!fill || !fill.el) return;
+    if (!fill) return;
     const r = areaRect();
     fill.rect = r;
+    if (!fill.el) return;
     const vp = viewportRect();
     const partial = r.width < vp.width - 1 || r.height < vp.height - 1;
     setStyles(fill.el, 'fill', {
@@ -361,22 +397,66 @@
     });
   };
 
+  const unpin = () => {
+    if (fill.el) setStyles(fill.el, 'fill', null);
+    for (const a of fill.ancestors) setStyles(a, 'anc', null);
+    fill.el = null;
+    fill.ancestors = [];
+  };
+
+  const pin = (el) => {
+    unpin();
+    fill.el = el;
+    for (let a = parentOf(el); a; a = parentOf(a)) {
+      setStyles(a, 'anc', ANCESTOR_STYLE);
+      fill.ancestors.push(a);
+    }
+    layoutFill();
+  };
+
+  const hidePageScroll = (on) => {
+    for (const el of [document.documentElement, document.body]) {
+      if (el) setStyles(el, 'page', on ? { overflow: 'hidden' } : null);
+    }
+  };
+
+  // Keep the window fill on the video the user is watching, even when the
+  // site moves its player into another container for its fullscreen layout.
+  const repin = () => {
+    if (!fill || fill.childWin) return;
+    if (!fill.mainVideo || !fill.mainVideo.isConnected) {
+      const best = bestVideo(fill.pageLevel ? null : fill.el);
+      fill.mainVideo = best ? best.video : null;
+    }
+    const v = fill.mainVideo;
+    if (!fill.pageLevel) {
+      if (!v || !fill.el || composedContains(fill.el, v)) return;
+      fill.pageLevel = true; // the site moved the player out of the element
+    }
+    if (!v || S.area === 'full' || !isTop) {
+      // The site's own fullscreen layout already fills the window.
+      if (fill.el) unpin();
+      return;
+    }
+    if (fill.el && composedContains(fill.el, v)) return;
+    pin(playerContainerFor(v, true));
+    // Let the site re-measure its player for the new size.
+    window.dispatchEvent(new Event('resize'));
+  };
+
   const enterFill = (target, childWin = null) => {
     if (fill) leaveFill(false);
-    let el = target;
-    if (!childWin && (el === document.documentElement || el === document.body)) {
-      // The site made the whole page "fullscreen": pin the main player instead.
-      const best = bestVideo();
-      el = best ? playerContainerFor(best.video) : null;
-    }
-    fill = { el, childWin, rect: areaRect(), ancestors: [] };
-    if (el) {
-      for (let a = parentOf(el); a; a = parentOf(a)) {
-        const extra = a === document.documentElement || a === document.body ? { overflow: 'hidden' } : null;
-        setStyles(a, 'anc', extra ? { ...ANCESTOR_STYLE, ...extra } : ANCESTOR_STYLE);
-        fill.ancestors.push(a);
-      }
-      layoutFill();
+    const pageLevel = !childWin && isPage(target);
+    fill = { el: null, childWin, rect: areaRect(), ancestors: [], pageLevel, mainVideo: null };
+    hidePageScroll(true);
+    if (pageLevel) {
+      // The site made the whole page "fullscreen" and re-lays it out itself.
+      repin();
+      setTimeout(schedule, 300);
+    } else {
+      const best = childWin ? null : bestVideo(target);
+      fill.mainVideo = best ? best.video : null;
+      pin(target);
     }
     if (!isTop) window.parent.postMessage('vidrez:child-enter', '*');
     schedule();
@@ -384,10 +464,9 @@
 
   const leaveFill = (notifyParent = true) => {
     if (!fill) return;
-    const f = fill;
+    unpin();
+    hidePageScroll(false);
     fill = null;
-    if (f.el) setStyles(f.el, 'fill', null);
-    for (const a of f.ancestors) setStyles(a, 'anc', null);
     if (notifyParent && !isTop) window.parent.postMessage('vidrez:child-exit', '*');
     schedule();
   };
@@ -471,7 +550,10 @@
   }, true);
 
   window.addEventListener('resize', () => {
-    if (fill) layoutFill();
+    if (fill) {
+      layoutFill();
+      repin();
+    }
     schedule();
   });
 
@@ -523,7 +605,10 @@
     }
     pushConfig();
     if (fill && !active()) requestExit();
-    if (fill) layoutFill();
+    if (fill) {
+      layoutFill();
+      repin();
+    }
     schedule();
   });
 
@@ -555,7 +640,7 @@
     tick += 1;
     scanLight();
     if (tick % 5 === 0) scanDeep();
-    if (fill && fill.el && !fill.el.isConnected) {
+    if (fill && !fill.pageLevel && fill.el && !fill.el.isConnected) {
       if (fill.childWin) leaveFill();
       else requestExit();
     }
